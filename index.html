@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>باقة ورد متحركة | حديقة الليل</title>
+  <!-- خط عربي أنيق (Cairo) وخطوط إنجليزية يدوية لطيفة (Caveat & Patrick Hand) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Caveat:wght@600;700&family=Patrick+Hand&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS للتصميم الزجاجي والتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body,
+    html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Cairo", sans-serif;
+      background-color: #070914;
+      color: #fff;
+      user-select: none;
+    }
+
+    #gardenCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* تأثيرات الواجهة الزجاجية */
+    .glass-panel {
+      background: rgba(15, 20, 40, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    .palette-btn {
+      position: relative;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .palette-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .palette-btn.active {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 18px rgba(255, 190, 220, 0.3);
+    }
+
+    .action-btn {
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 25px rgba(255, 105, 150, 0.35);
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* حركة ناعمة للتلميح */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); opacity: 0.75; }
+      50% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .hint-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* تنسيق رسالة عيد الميلاد والنجمتين */
+    .birthday-heading {
+      font-family: "Caveat", cursive;
+      background: linear-gradient(110deg, #fff6cc 0%, #ffd84d 35%, #fff9e6 50%, #f6c445 65%, #ffe680 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 216, 77, 0.45));
+      opacity: 0;
+      transform: translateY(14px) scale(0.96);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .birthday-heading.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      animation: shimmerText 5s linear infinite;
+    }
+
+    @keyframes shimmerText {
+      to {
+        background-position: 200% center;
+      }
+    }
+
+    .universe-message {
+      font-family: "Patrick Hand", cursive;
+      color: #ffd84d;
+      text-shadow: 0 0 14px rgba(255, 216, 77, 0.35), 0 2px 10px rgba(0, 0, 0, 0.55);
+      line-height: 1.22;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .universe-message.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* أنيميشن رسم النجمتين المبتسمتين */
+    .doodle-star-wrap {
+      opacity: 0;
+      transform: scale(0.88);
+      transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .doodle-star-wrap.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .star-path {
+      fill: rgba(255, 216, 77, 0.04);
+      stroke: #ffd84d;
+      stroke-width: 4.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 460;
+      stroke-dashoffset: 460;
+      transition: stroke-dashoffset 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
+      filter: drop-shadow(0 0 10px rgba(255, 216, 77, 0.45));
+    }
+
+    .doodle-star-wrap.show .star-path {
+      stroke-dashoffset: 0;
+    }
+
+    .star-face {
+      opacity: 0;
+      transition: opacity 0.6s ease 1.15s;
+    }
+
+    .doodle-star-wrap.show .star-face {
+      opacity: 1;
+    }
+
+    .star-left-group {
+      transform-origin: center;
+    }
+
+    .star-right-group {
+      transform-origin: center;
+    }
+
+    .doodle-star-wrap.show .star-left-group {
+      animation: starTwinkleLeft 3.8s ease-in-out 1.6s infinite;
+    }
+
+    .doodle-star-wrap.show .star-right-group {
+      animation: starTwinkleRight 4.2s ease-in-out 1.8s infinite;
+    }
+
+    @keyframes starTwinkleLeft {
+      0%, 100% { transform: rotate(-6deg) translateY(0) scale(1); }
+      50% { transform: rotate(-2deg) translateY(-5px) scale(1.04); }
+    }
+
+    @keyframes starTwinkleRight {
+      0%, 100% { transform: rotate(8deg) translateY(0) scale(1); }
+      50% { transform: rotate(4deg) translateY(-6px) scale(1.05); }
+    }
+  </style>
+</head>
+<body class="relative w-full h-full">
+  <!-- لوحة الرسم الرئيسية -->
+  <canvas id="gardenCanvas"></canvas>
+
+  <!-- رسالة عيد الميلاد + النجمتان المبتسمتان (تتفاعل بسلاسة مع الإزهار) -->
+  <section
+    dir="ltr"
+    aria-live="polite"
+    class="pointer-events-none fixed top-5 sm:top-7 md:top-10 inset-x-0 flex flex-col items-center text-center px-4 z-10 select-none"
+  >
+    <h1
+      id="birthdayHeading"
+      class="birthday-heading text-4xl sm:text-5xl md:text-6xl font-bold tracking-wide leading-none"
+    >
+      happy birthday lara
+    </h1>
+
+    <div
+      id="universeMessage"
+      class="universe-message mt-2 sm:mt-3 text-xl sm:text-2xl md:text-3xl tracking-wide"
+    >
+      <div>i hope we</div>
+      <div>find eachother</div>
+      <div>in every universe</div>
+    </div>
+
+    <!-- النجمتان المبتسمتان بنفس أسلوب الرسم اليدوي -->
+    <div id="starsWrap" class="doodle-star-wrap mt-2 sm:mt-3 flex items-center justify-center gap-1 sm:gap-2">
+      <!-- النجمة اليسرى -->
+      <svg
+        class="star-left-group w-14 h-14 sm:w-20 sm:h-20 md:w-22 md:h-22 overflow-visible"
+        viewBox="0 0 120 120"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          class="star-path"
+          d="M60 12 L73 45 L108 48 L81 71 L89 106 L60 88 L31 106 L39 71 L12 48 L47 45 Z"
+        />
+        <g class="star-face">
+          <circle cx="49" cy="60" r="3.4" fill="#FFD84D" />
+          <circle cx="71" cy="60" r="3.4" fill="#FFD84D" />
+          <path
+            d="M52 70 Q60 79 68 70"
+            stroke="#FFD84D"
+            stroke-width="3.6"
+            stroke-linecap="round"
+            fill="none"
+          />
+        </g>
+      </svg>
+
+      <!-- النجمة اليمنى -->
+      <svg
+        class="star-right-group w-14 h-14 sm:w-20 sm:h-20 md:w-22 md:h-22 overflow-visible"
+        viewBox="0 0 120 120"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          class="star-path"
+          style="transition-delay: 0.22s;"
+          d="M60 12 L73 45 L108 48 L81 71 L89 106 L60 88 L31 106 L39 71 L12 48 L47 45 Z"
+        />
+        <g class="star-face" style="transition-delay: 1.38s;">
+          <circle cx="49" cy="60" r="3.4" fill="#FFD84D" />
+          <circle cx="71" cy="60" r="3.4" fill="#FFD84D" />
+          <path
+            d="M52 70 Q60 79 68 70"
+            stroke="#FFD84D"
+            stroke-width="3.6"
+            stroke-linecap="round"
+            fill="none"
+          />
+        </g>
+      </svg>
+    </div>
+
+    <p
+      dir="rtl"
+      class="hint-float mt-1.5 text-[11px] sm:text-xs text-rose-100/65 bg-black/20 px-3 py-0.5 rounded-full backdrop-blur-sm border border-white/10"
+    >
+      انقر بالقرب من الباقة لإضافة وردة جديدة
+    </p>
+  </section>
+
+  <!-- شريط التحكم السفلي الزجاجي -->
+  <footer class="fixed bottom-4 sm:bottom-6 inset-x-0 flex justify-center px-3 z-20 pointer-events-none">
+    <div class="glass-panel pointer-events-auto rounded-2xl sm:rounded-full p-2 sm:px-4 sm:py-2.5 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3 max-w-full">
+      <!-- أزرار اختيار لوحة الألوان -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
+        <button
+          data-palette="sunset"
+          class="palette-btn active flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-white/15 text-rose-50"
+        >
+          <span class="flex -space-x-1 space-x-reverse">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          </span>
+          غروب رومانسي
+        </button>
+
+        <button
+          data-palette="midnight"
+          class="palette-btn flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-white/15 text-indigo-50"
+        >
+          <span class="flex -space-x-1 space-x-reverse">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-300"></span>
+          </span>
+          حديقة الليل
+        </button>
+
+        <button
+          data-palette="pastel"
+          class="palette-btn flex items-center gap-2 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border border-white/15 text-pink-50"
+        >
+          <span class="flex -space-x-1 space-x-reverse">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-300"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-violet-300"></span>
+          </span>
+          حلم الباستيل
+        </button>
+      </div>
+
+      <!-- فاصل عمودي للشاشات الأكبر -->
+      <div class="hidden sm:block w-px h-6 bg-white/20"></div>
+
+      <!-- زر إعادة الإزهار -->
+      <button
+        id="replayBtn"
+        class="action-btn flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-gradient-to-l from-rose-500 to-pink-500 text-white shadow-lg border border-white/25"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        إعادة الإزهار
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * إعداد لوحات الألوان الإبداعية للباقة والخلفية
+     */
+    const PALETTES = {
+      sunset: {
+        name: "غروب رومانسي",
+        bgTop: "#14091b",
+        bgMid: "#1e0d24",
+        bgBottom: "#090710",
+        glow: "rgba(255, 110, 140, 0.16)",
+        ribbonMain: "#be123c",
+        ribbonLight: "#fb7185",
+        ribbonDark: "#6a0423",
+        leafDark: "#064e3b",
+        leafMid: "#0f766e",
+        leafLight: "#34d399",
+        stem: "#15803d",
+        firefly: ["#fde047", "#fda4af", "#fbbf24"],
+        flowers: [
+          { outer: "#9f1239", mid: "#e11d48", inner: "#fda4af", core: "#fef08a" }, // قرمزي
+          { outer: "#be185d", mid: "#f43f5e", inner: "#fecdd3", core: "#fde047" }, // وردي داكن
+          { outer: "#c2410c", mid: "#fb923c", inner: "#fed7aa", core: "#fef9c3" }, // خوخي ذهبي
+          { outer: "#7e22ce", mid: "#c084fc", inner: "#f3e8ff", core: "#fde047" }, // بنفسجي ناعم
+          { outer: "#b45309", mid: "#fbbf24", inner: "#fef08a", core: "#ffffff" }, // أصفر ذهبي
+        ],
+      },
+      midnight: {
+        name: "حديقة الليل",
+        bgTop: "#060b1e",
+        bgMid: "#0d1633",
+        bgBottom: "#040712",
+        glow: "rgba(120, 140, 255, 0.15)",
+        ribbonMain: "#4c1d95",
+        ribbonLight: "#a78bfa",
+        ribbonDark: "#2e1065",
+        leafDark: "#064e3b",
+        leafMid: "#0d9488",
+        leafLight: "#5eead4",
+        stem: "#0f766e",
+        firefly: ["#67e8f9", "#c4b5fd", "#fde047"],
+        flowers: [
+          { outer: "#4338ca", mid: "#818cf8", inner: "#e0e7ff", core: "#67e8f9" }, // نيلي متوهج
+          { outer: "#6b21a8", mid: "#a855f7", inner: "#f3e8ff", core: "#fde047" }, // أرجواني
+          { outer: "#0e7490", mid: "#22d3ee", inner: "#cffafe", core: "#fef08a" }, // فيروزي مضيء
+          { outer: "#9d174d", mid: "#ec4899", inner: "#fce7f3", core: "#fef08a" }, // ماجنتا
+          { outer: "#1d4ed8", mid: "#60a5fa", inner: "#dbeafe", core: "#ffffff" }, // أزرق ليلي
+        ],
+      },
+      pastel: {
+        name: "حلم الباستيل",
+        bgTop: "#151226",
+        bgMid: "#1f1933",
+        bgBottom: "#0c0a17",
+        glow: "rgba(244, 180, 220, 0.16)",
+        ribbonMain: "#db2777",
+        ribbonLight: "#fbcfe8",
+        ribbonDark: "#831843",
+        leafDark: "#065f46",
+        leafMid: "#34d399",
+        leafLight: "#a7f3d0",
+        stem: "#10b981",
+        firefly: ["#fbcfe8", "#fde68a", "#ddd6fe"],
+        flowers: [
+          { outer: "#ec4899", mid: "#f9a8d4", inner: "#fdf2f8", core: "#fde047" }, // وردي باستيل
+          { outer: "#a855f7", mid: "#d8b4fe", inner: "#faf5ff", core: "#fef08a" }, // لافندر
+          { outer: "#fb923c", mid: "#fdba74", inner: "#ffedd5", core: "#fff7ed" }, // خوخي
+          { outer: "#f43f5e", mid: "#fda4af", inner: "#fff1f2", core: "#fde68a" }, // مرجاني ناعم
+          { outer: "#eab308", mid: "#fef08a", inner: "#fefce8", core: "#ffffff" }, // أصفر كريمي
+        ],
+      },
+    };
+
+    const canvas = document.getElementById("gardenCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let currentPaletteKey = "sunset";
+    let animationTime = 0;
+    let lastTimestamp = 0;
+
+    // مصفوفات العناصر
+    let fireflies = [];
+    let flowers = [];
+    let ribbonProgress = 0;
+
+    // دوال مساعدة
+    const rand = (min, max) => Math.random() * (max - min) + min;
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    const easeOutBack = (t) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    /**
+     * تحديث حجم اللوحة ليتناسب مع جميع الشاشات بدقة عالية
+     */
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // إعادة توليد الباقة مع الحفاظ على التناسق عند تغيير الحجم
+      if (flowers.length === 0) {
+        initFireflies();
+        buildBouquet();
+      } else {
+        initFireflies();
+        buildBouquet();
+      }
+    }
+
+    /**
+     * حساب نقطة ربط الباقة السفلية
+     */
+    function getTiePoint() {
+      const isMobile = width < 640;
+      return {
+        x: width / 2,
+        y: isMobile ? height * 0.78 : height * 0.80,
+      };
+    }
+
+    /**
+     * توقيتات إظهار رسالة عيد الميلاد والنجمتين بالتزامن مع إزهار الباقة
+     */
+    let greetingTimers = [];
+    const birthdayHeading = document.getElementById("birthdayHeading");
+    const universeMessage = document.getElementById("universeMessage");
+    const starsWrap = document.getElementById("starsWrap");
+
+    function clearGreetingTimers() {
+      greetingTimers.forEach((id) => clearTimeout(id));
+      greetingTimers = [];
+    }
+
+    function resetAndPlayGreeting() {
+      clearGreetingTimers();
+      birthdayHeading.classList.remove("show");
+      universeMessage.classList.remove("show");
+      starsWrap.classList.remove("show");
+
+      // إجبار المتصفح على إعادة حساب التنسيق لإعادة تشغيل أنيميشن SVG
+      void starsWrap.offsetWidth;
+
+      greetingTimers.push(
+        setTimeout(() => {
+          birthdayHeading.classList.add("show");
+        }, 450)
+      );
+      greetingTimers.push(
+        setTimeout(() => {
+          universeMessage.classList.add("show");
+        }, 1050)
+      );
+      greetingTimers.push(
+        setTimeout(() => {
+          starsWrap.classList.add("show");
+        }, 1650)
+      );
+    }
+
+    /**
+     * إنشاء اليراعات المضيئة العائمة في الخلفية
+     */
+    function initFireflies() {
+      fireflies = [];
+      const count = Math.min(Math.floor((width * height) / 14000), 65);
+      const pal = PALETTES[currentPaletteKey];
+      for (let i = 0; i < count; i++) {
+        fireflies.push({
+          x: rand(0, width),
+          y: rand(0, height),
+          radius: rand(1.2, 3.2),
+          speedX: rand(-0.25, 0.25),
+          speedY: rand(-0.35, -0.05),
+          phase: rand(0, Math.PI * 2),
+          color: pal.firefly[Math.floor(rand(0, pal.firefly.length))],
+        });
+      }
+    }
+
+    /**
+     * إنشاء كائن زهرة واحدة مع ساق وأوراق
+     */
+    function createFlower(targetX, targetY, type, delay, scale = 1, colorIndex = null) {
+      const pal = PALETTES[currentPaletteKey];
+      const cIdx = colorIndex !== null ? colorIndex % pal.flowers.length : Math.floor(rand(0, pal.flowers.length));
+      const leafCount = Math.floor(rand(1, 3));
+      const leaves = [];
+
+      for (let i = 0; i < leafCount; i++) {
+        leaves.push({
+          t: rand(0.28, 0.68), // موقع الورقة على الساق
+          side: i % 2 === 0 ? 1 : -1,
+          size: rand(18, 30) * scale,
+          angleOffset: rand(-0.2, 0.2),
+        });
+      }
+
+      return {
+        type, // 'rose' | 'tulip' | 'daisy' | 'bud'
+        targetOffsetX: targetX, // نسبة للإزاحة عن نقطة الربط
+        targetOffsetY: targetY,
+        curveOffset: rand(-35, 35) * (targetX >= 0 ? 1 : -1),
+        delay,
+        stemProgress: 0,
+        bloomProgress: 0,
+        scale,
+        colorIndex: cIdx,
+        leaves,
+        swayPhase: rand(0, Math.PI * 2),
+        swaySpeed: rand(0.9, 1.5),
+        swayAmp: rand(4, 10),
+        rotation: rand(-0.18, 0.18),
+      };
+    }
+
+    /**
+     * بناء الباقة المتكاملة بتوزيع عضوي ومتوازن
+     */
+    function buildBouquet() {
+      flowers = [];
+      ribbonProgress = 0;
+      const isMobile = width < 640;
+      const spread = isMobile ? Math.min(width * 0.35, 140) : Math.min(width * 0.25, 225);
+      const lift = isMobile ? Math.min(height * 0.27, 200) : Math.min(height * 0.31, 250);
+
+      // الطبقة الخلفية: أوراق وبراعم طويلة
+      const layout = [
+        // زهور خلفية عالية
+        { x: -0.78, y: -0.92, type: "bud", scale: 0.9, delay: 0.05 },
+        { x: -0.45, y: -1.06, type: "tulip", scale: 1.0, delay: 0.12 },
+        { x: -0.05, y: -1.14, type: "rose", scale: 1.15, delay: 0.0 },
+        { x: 0.38, y: -1.05, type: "tulip", scale: 1.02, delay: 0.16 },
+        { x: 0.75, y: -0.9, type: "bud", scale: 0.92, delay: 0.2 },
+
+        // الطبقة الوسطى الغنية
+        { x: -0.95, y: -0.62, type: "daisy", scale: 0.95, delay: 0.28 },
+        { x: -0.58, y: -0.78, type: "rose", scale: 1.08, delay: 0.34 },
+        { x: -0.22, y: -0.84, type: "daisy", scale: 0.98, delay: 0.4 },
+        { x: 0.22, y: -0.82, type: "rose", scale: 1.1, delay: 0.46 },
+        { x: 0.62, y: -0.74, type: "tulip", scale: 1.0, delay: 0.52 },
+        { x: 0.95, y: -0.58, type: "daisy", scale: 0.92, delay: 0.58 },
+
+        // الطبقة الأمامية البارزة
+        { x: -0.7, y: -0.48, type: "tulip", scale: 0.96, delay: 0.64 },
+        { x: -0.35, y: -0.54, type: "rose", scale: 1.18, delay: 0.72 },
+        { x: 0.04, y: -0.58, type: "rose", scale: 1.25, delay: 0.78 },
+        { x: 0.42, y: -0.5, type: "rose", scale: 1.14, delay: 0.86 },
+        { x: 0.74, y: -0.42, type: "bud", scale: 0.9, delay: 0.92 },
+      ];
+
+      layout.forEach((item, idx) => {
+        flowers.push(
+          createFlower(
+            item.x * spread,
+            item.y * lift,
+            item.type,
+            item.delay,
+            isMobile ? item.scale * 0.82 : item.scale,
+            idx
+          )
+        );
+      });
+    }
+
+    /**
+     * رسم نقطة على منحنى بيزييه التربيعي
+     */
+    function getQuadraticPoint(t, p0, p1, p2) {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+        y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y,
+      };
+    }
+
+    /**
+     * رسم ورقة شجر ناعمة
+     */
+    function drawLeaf(x, y, angle, size, scaleProgress, pal) {
+      if (scaleProgress <= 0.01) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scaleProgress, scaleProgress);
+
+      const grad = ctx.createLinearGradient(0, 0, size, -size * 0.3);
+      grad.addColorStop(0, pal.leafDark);
+      grad.addColorStop(0.55, pal.leafMid);
+      grad.addColorStop(1, pal.leafLight);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(size * 0.5, -size * 0.65, size, 0);
+      ctx.quadraticCurveTo(size * 0.5, size * 0.55, 0, 0);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // عرق الورقة الوسطي
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(size * 0.45, -size * 0.08, size * 0.88, 0);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * رسم وردة جورية متعددة الطبقات
+     */
+    function drawRose(size, colorSet, bloom) {
+      const petalLayers = [
+        { count: 6, radius: size * 0.95, spread: 0.95, color: colorSet.outer },
+        { count: 5, radius: size * 0.72, spread: 0.82, color: colorSet.mid },
+        { count: 4, radius: size * 0.48, spread: 0.68, color: colorSet.inner },
+      ];
+
+      petalLayers.forEach((layer, lIdx) => {
+        const layerBloom = Math.max(0, Math.min(1, (bloom - lIdx * 0.12) / 0.75));
+        if (layerBloom <= 0) return;
+
+        for (let i = 0; i < layer.count; i++) {
+          const angle = (i / layer.count) * Math.PI * 2 + lIdx * 0.6;
+          ctx.save();
+          ctx.rotate(angle);
+          ctx.scale(layerBloom, layerBloom);
+
+          const r = layer.radius;
+          const grad = ctx.createRadialGradient(0, -r * 0.4, r * 0.1, 0, -r * 0.6, r * 0.9);
+          grad.addColorStop(0, colorSet.inner);
+          grad.addColorStop(0.55, layer.color);
+          grad.addColorStop(1, colorSet.outer);
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-r * layer.spread, -r * 0.35, -r * layer.spread * 0.9, -r * 1.25, 0, -r * 1.15);
+          ctx.bezierCurveTo(r * layer.spread * 0.9, -r * 1.25, r * layer.spread, -r * 0.35, 0, 0);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // قلب الوردة المتوهج
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.18 * bloom, 0, Math.PI * 2);
+      ctx.fillStyle = colorSet.core;
+      ctx.shadowColor = colorSet.core;
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    /**
+     * رسم زهرة التوليب الأنيقة
+     */
+    function drawTulip(size, colorSet, bloom) {
+      const s = easeOutBack(Math.min(1, bloom));
+      ctx.scale(s, s);
+
+      // البتلات الجانبية
+      [-0.36, 0.36].forEach((rot) => {
+        ctx.save();
+        ctx.rotate(rot * bloom);
+        const grad = ctx.createLinearGradient(0, 0, 0, -size * 1.45);
+        grad.addColorStop(0, colorSet.outer);
+        grad.addColorStop(0.6, colorSet.mid);
+        grad.addColorStop(1, colorSet.inner);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(-size * 0.6, -size * 0.4, -size * 0.55, -size * 1.25, 0, -size * 1.45);
+        ctx.bezierCurveTo(size * 0.55, -size * 1.25, size * 0.6, -size * 0.4, 0, 0);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // البتلة الوسطى
+      const gradCenter = ctx.createLinearGradient(0, 0, 0, -size * 1.55);
+      gradCenter.addColorStop(0, colorSet.outer);
+      gradCenter.addColorStop(0.5, colorSet.mid);
+      gradCenter.addColorStop(1, colorSet.inner);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-size * 0.48, -size * 0.45, -size * 0.42, -size * 1.35, 0, -size * 1.55);
+      ctx.bezierCurveTo(size * 0.42, -size * 1.35, size * 0.48, -size * 0.45, 0, 0);
+      ctx.fillStyle = gradCenter;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+
+    /**
+     * رسم زهرة الأقحوان (Daisy)
+     */
+    function drawDaisy(size, colorSet, bloom) {
+      const petals = 10;
+      const b = easeOutCubic(bloom);
+
+      for (let i = 0; i < petals; i++) {
+        const angle = (i / petals) * Math.PI * 2;
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.scale(b, b);
+
+        const grad = ctx.createLinearGradient(0, 0, 0, -size * 1.25);
+        grad.addColorStop(0, colorSet.mid);
+        grad.addColorStop(0.7, colorSet.inner);
+        grad.addColorStop(1, "#ffffff");
+
+        ctx.beginPath();
+        ctx.ellipse(0, -size * 0.72, size * 0.26, size * 0.62, 0, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // المركز الذهبي المضيء
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.32 * b, 0, Math.PI * 2);
+      ctx.fillStyle = colorSet.core;
+      ctx.shadowColor = colorSet.core;
+      ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    /**
+     * رسم برعم مضيء ناعم
+     */
+    function drawBud(size, colorSet, bloom) {
+      const b = easeOutBack(Math.min(1, bloom));
+      ctx.scale(b, b);
+
+      ctx.shadowColor = colorSet.inner;
+      ctx.shadowBlur = 18;
+      const grad = ctx.createRadialGradient(0, -size * 0.5, size * 0.1, 0, -size * 0.5, size * 0.9);
+      grad.addColorStop(0, "#ffffff");
+      grad.addColorStop(0.45, colorSet.inner);
+      grad.addColorStop(1, colorSet.mid);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-size * 0.45, -size * 0.4, -size * 0.35, -size * 1.05, 0, -size * 1.25);
+      ctx.bezierCurveTo(size * 0.35, -size * 1.05, size * 0.45, -size * 0.4, 0, 0);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    /**
+     * رسم شريط الحرير الفاخر حول الباقة
+     */
+    function drawSilkRibbon(tieX, tieY, progress, pal) {
+      if (progress <= 0.01) return;
+      const s = easeOutBack(Math.min(1, progress));
+
+      ctx.save();
+      ctx.translate(tieX, tieY);
+      ctx.scale(s, s);
+
+      // الأشرطة المنسدلة للأسفل
+      ctx.lineCap = "round";
+      [-1, 1].forEach((dir) => {
+        const grad = ctx.createLinearGradient(0, 0, dir * 55, 85);
+        grad.addColorStop(0, pal.ribbonDark);
+        grad.addColorStop(0.5, pal.ribbonMain);
+        grad.addColorStop(1, pal.ribbonLight);
+
+        ctx.beginPath();
+        ctx.moveTo(dir * 6, 4);
+        ctx.bezierCurveTo(dir * 38, 25, dir * 24, 62, dir * 56, 86);
+        ctx.lineTo(dir * 42, 92);
+        ctx.bezierCurveTo(dir * 16, 65, dir * 24, 28, dir * 2, 10);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      });
+
+      // عروتا الفيونكة اليسرى واليمنى
+      [-1, 1].forEach((dir) => {
+        const grad = ctx.createLinearGradient(0, -18, dir * 48, 12);
+        grad.addColorStop(0, pal.ribbonDark);
+        grad.addColorStop(0.55, pal.ribbonMain);
+        grad.addColorStop(1, pal.ribbonLight);
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(dir * 26, -30, dir * 58, -14, dir * 46, 12);
+        ctx.bezierCurveTo(dir * 36, 26, dir * 16, 12, 0, 4);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.25)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      // العقدة الوسطى
+      const knotGrad = ctx.createRadialGradient(-3, -4, 2, 0, 0, 14);
+      knotGrad.addColorStop(0, pal.ribbonLight);
+      knotGrad.addColorStop(0.6, pal.ribbonMain);
+      knotGrad.addColorStop(1, pal.ribbonDark);
+
+      ctx.beginPath();
+      ctx.roundRect(-14, -10, 28, 20, 8);
+      ctx.fillStyle = knotGrad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * رسم الخلفية الليلية الحالمة مع التوهج
+     */
+    function drawBackground(pal) {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, pal.bgTop);
+      bgGrad.addColorStop(0.55, pal.bgMid);
+      bgGrad.addColorStop(1, pal.bgBottom);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // هالة ضوئية ناعمة خلف الباقة
+      const tie = getTiePoint();
+      const radGrad = ctx.createRadialGradient(tie.x, tie.y - 120, 20, tie.x, tie.y - 120, Math.max(width, height) * 0.48);
+      radGrad.addColorStop(0, pal.glow);
+      radGrad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = radGrad;
+      ctx.fillRect(0, 0, width, height);
+    }
+
+    /**
+     * تحديث ورسم اليراعات المضيئة
+     */
+    function updateAndDrawFireflies(dt) {
+      fireflies.forEach((f) => {
+        f.x += f.speedX;
+        f.y += f.speedY;
+        f.phase += dt * 2.2;
+
+        if (f.y < -10) {
+          f.y = height + 10;
+          f.x = rand(0, width);
+        }
+        if (f.x < -10) f.x = width + 10;
+        if (f.x > width + 10) f.x = -10;
+
+        const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(f.phase));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = f.color;
+        ctx.shadowColor = f.color;
+        ctx.shadowBlur = f.radius * 5;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    /**
+     * حلقة الرسم والتحديث الرئيسية (60 FPS)
+     */
+    function animate(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      animationTime += dt;
+
+      const pal = PALETTES[currentPaletteKey];
+      const tie = getTiePoint();
+
+      drawBackground(pal);
+      updateAndDrawFireflies(dt);
+
+      // تقدم ظهور الشريط الحريري
+      if (animationTime > 0.3) {
+        ribbonProgress = Math.min(1, ribbonProgress + dt * 1.4);
+      }
+
+      // رسم السيقان والأوراق أولاً
+      flowers.forEach((fl) => {
+        const localTime = animationTime - fl.delay;
+        if (localTime > 0) {
+          fl.stemProgress = Math.min(1, fl.stemProgress + dt * 1.15);
+          if (fl.stemProgress > 0.62) {
+            fl.bloomProgress = Math.min(1, fl.bloomProgress + dt * 1.35);
+          }
+        }
+        if (fl.stemProgress <= 0) return;
+
+        // تأثير النسيم اللطيف
+        const sway = Math.sin(animationTime * fl.swaySpeed + fl.swayPhase) * fl.swayAmp * fl.stemProgress;
+        const p0 = { x: tie.x, y: tie.y + 42 };
+        const p2 = {
+          x: tie.x + fl.targetOffsetX + sway,
+          y: tie.y + fl.targetOffsetY,
+        };
+        const p1 = {
+          x: tie.x + fl.curveOffset + sway * 0.35,
+          y: tie.y + fl.targetOffsetY * 0.45,
+        };
+
+        // رسم الساق المنحني
+        const steps = 22;
+        const maxT = easeOutCubic(fl.stemProgress);
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * maxT;
+          const pt = getQuadraticPoint(t, p0, p1, p2);
+          if (i === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.strokeStyle = pal.stem;
+        ctx.lineWidth = 3.2 * fl.scale;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // رسم الأوراق على الساق
+        fl.leaves.forEach((leaf) => {
+          if (maxT >= leaf.t) {
+            const leafPt = getQuadraticPoint(leaf.t, p0, p1, p2);
+            const leafScale = Math.min(1, (maxT - leaf.t) / 0.25);
+            const leafAngle = (leaf.side === 1 ? -0.45 : -Math.PI + 0.45) + leaf.angleOffset;
+            drawLeaf(leafPt.x, leafPt.y, leafAngle, leaf.size, easeOutCubic(leafScale), pal);
+          }
+        });
+
+        // حفظ الإحداثيات الحالية لرسم رأس الزهرة فوق السيقان
+        fl._tip = getQuadraticPoint(maxT, p0, p1, p2);
+        fl._sway = sway;
+      });
+
+      // رسم رؤوس الزهور
+      flowers.forEach((fl) => {
+        if (fl.bloomProgress <= 0 || !fl._tip) return;
+        const colorSet = pal.flowers[fl.colorIndex % pal.flowers.length];
+        const size = 24 * fl.scale;
+
+        ctx.save();
+        ctx.translate(fl._tip.x, fl._tip.y);
+        ctx.rotate(fl.rotation + fl._sway * 0.015);
+
+        if (fl.type === "rose") {
+          drawRose(size, colorSet, fl.bloomProgress);
+        } else if (fl.type === "tulip") {
+          drawTulip(size * 0.92, colorSet, fl.bloomProgress);
+        } else if (fl.type === "daisy") {
+          drawDaisy(size * 0.95, colorSet, fl.bloomProgress);
+        } else {
+          drawBud(size * 0.78, colorSet, fl.bloomProgress);
+        }
+
+        ctx.restore();
+      });
+
+      // رسم الشريط الحريري فوق نقطة تجمّع السيقان
+      drawSilkRibbon(tie.x, tie.y, ribbonProgress, pal);
+
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * التفاعل: إضافة زهرة جديدة في مكان النقر
+     */
+    function handleAddFlower(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      const tie = getTiePoint();
+
+      // تجاهل النقر أسفل نقطة الربط بمسافة كبيرة
+      if (clickY > tie.y + 30) return;
+
+      const types = ["rose", "tulip", "daisy", "bud"];
+      const randomType = types[Math.floor(rand(0, types.length))];
+      const newFlower = createFlower(
+        clickX - tie.x,
+        clickY - tie.y,
+        randomType,
+        animationTime, // تبدأ بالنمو فوراً
+        rand(0.82, 1.12)
+      );
+      flowers.push(newFlower);
+    }
+
+    // ربط الأحداث
+    canvas.addEventListener("click", handleAddFlower);
+    window.addEventListener("resize", resizeCanvas);
+
+    // أزرار تغيير لوحة الألوان
+    document.querySelectorAll(".palette-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".palette-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentPaletteKey = btn.dataset.palette;
+        initFireflies();
+      });
+    });
+
+    // زر إعادة الإزهار
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      animationTime = 0;
+      ribbonProgress = 0;
+      buildBouquet();
+      resetAndPlayGreeting();
+    });
+
+    // بدء التشغيل التلقائي فور فتح الصفحة
+    window.addEventListener("load", () => {
+      resizeCanvas();
+      resetAndPlayGreeting();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
